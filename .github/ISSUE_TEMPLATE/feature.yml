@@ -1,0 +1,24 @@
+name: Feature request / 功能建议
+description: Describe a task you want to make easier / 说说你想简化的操作
+title: "[Feature] "
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: What are you trying to do? / 想完成什么？
+      description: Please use fictional paths and examples. / 请使用虚构路径和示例。
+    validations:
+      required: true
+  - type: textarea
+    id: today
+    attributes:
+      label: How do you handle it today? / 现在是怎么做的？
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What would a good outcome look like? / 希望得到什么结果？
+      description: Mention what must stay unchanged. / 可以说明哪些文件或设置必须保留。
+    validations:
+      required: true

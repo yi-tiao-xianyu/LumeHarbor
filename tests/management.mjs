@@ -1,0 +1,256 @@
+import { existsSync, mkdirSync, writeFileSync, readFileSync, readdirSync } from 'node:fs'
+import { join, dirname } from 'node:path'
+import assert from 'node:assert/strict'
+export async function checkManagement({ page, home, root, workspace, example, nav, shot, sel, click }) {
+  const source = join(root, '技能包', 'lh-local')
+  const entry = join(source, 'SKILL.md')
+  const target = join(home, 'skills', 'lh-local', 'SKILL.md')
+  const ref = join(dirname(target), 'references', 'sample.txt')
+  assert(target.startsWith(root) && !existsSync(target))
+  mkdirSync(join(source, 'references'), { recursive: true })
+  writeFileSync(join(source, 'references', 'sample.txt'), 'example')
+  const sample = '---\nname: lh-local\ndescription: Local skill for isolated testing\n---\n'
+  writeFileSync(entry, sample + 'First')
+  const id = (name) => '[data-id="' + name + '"]'
+  const action = (name) => '[data-op="' + name + '"]'
+  const dialog = sel('.manage-dialog')
+  async function review(expected = target) {
+    await sel('.preview-item, .manage-error').waitFor()
+    assert.equal(await page.locator('.manage-error').count(), 0, await dialog.innerText())
+    assert.equal(await sel('.preview-item .fullpath').textContent(), expected)
+  }
+  async function finish(confirmed = true, expected = target) {
+    await review(expected)
+    if (confirmed) {
+      assert(await sel(id('apply')).isDisabled())
+      await click(id('ack'))
+    }
+    await click(id('apply'))
+    await sel('.result-summary,.manage-error').waitFor()
+    assert.equal(await page.locator('.manage-error,.partial').count(), 0, await dialog.innerText())
+    console.log(
+      'verified',
+      await sel('.result-summary h3').innerText(),
+      await sel('.result-line .badge').textContent(),
+    )
+    await click(id('finish'))
+    await dialog.waitFor({ state: 'hidden' })
+  }
+  async function openEntry(name = 'lh-local') {
+    await nav('skills')
+    await sel(id('search')).fill(name)
+    await sel('.row').waitFor()
+    assert.equal(await sel('.row .name b').innerText(), name)
+    await click('.row')
+    await sel('.drawer').waitFor()
+  }
+  await nav('skills')
+  await shot('skills-v2')
+  await click(action('install'))
+  await sel(id('source')).fill(source)
+  await shot('import')
+  await click(id('read'))
+  await review()
+  await click('.changes summary')
+  await shot('preview')
+  assert(!existsSync(target))
+  await click(id('cancel'))
+  await dialog.waitFor({ state: 'hidden' })
+  assert(!existsSync(target))
+  await click(action('install'))
+  await sel(id('source')).fill(source)
+  await click(id('read'))
+  await finish()
+  assert.equal(readFileSync(target, 'utf8'), sample + 'First')
+  assert.equal(readFileSync(ref, 'utf8'), 'example')
+  await openEntry()
+  await shot('skill-actions')
+  // Replace a displayed skill after scan. Even the preview must be refused.
+  const replacement = sample.replace('lh-local', 'lh-replacement') + 'Changed externally'
+  writeFileSync(target, replacement)
+  await click(action('uninstall'))
+  await sel('.manage-error').waitFor()
+  assert.match(await sel('.manage-error').innerText(), /重新扫描/)
+  assert.equal(await page.locator(id('apply')).count(), 0)
+  assert.equal(readFileSync(target, 'utf8'), replacement)
+  assert(!existsSync(join(root, 'backups')))
+  await click(id('cancel'))
+  writeFileSync(target, sample + 'First')
+  await openEntry()
+  await click(action('disable'))
+  await finish(false)
+  assert.equal(await sel('.row .badge').textContent(), '已禁用')
+  await click(id('batch'))
+  await click(id('check-all'))
+  await click('.batch ' + action('enable'))
+  await finish(false)
+  assert.equal(await sel('.row .badge').textContent(), '已启用')
+  await openEntry()
+  await click(action('backup'))
+  await finish(false)
+  writeFileSync(ref, 'my edits')
+  writeFileSync(entry, sample + 'Second')
+  await openEntry()
+  await click(action('update'))
+  await sel(id('source')).waitFor()
+  assert.equal(await sel(id('source')).inputValue(), source)
+  await sel(id('source')).fill(entry)
+  await click(id('read'))
+  await review()
+  assert.equal(await sel('.count-modify').innerText(), '~1')
+  await finish()
+  assert.equal(readFileSync(target, 'utf8'), sample + 'Second')
+  assert.equal(readFileSync(ref, 'utf8'), 'my edits')
+  await openEntry()
+  await click(action('update'))
+  await sel(id('source')).waitFor()
+  await sel(id('source')).fill(source)
+  await click(id('read'))
+  await review()
+  await sel(id('local-edits')).waitFor()
+  assert.match(await sel('details.changes').innerText(), /sample.txt/)
+  await click(id('cancel'))
+  assert.equal(readFileSync(ref, 'utf8'), 'my edits')
+  await openEntry()
+  await click(action('uninstall'))
+  await finish()
+  assert(!existsSync(dirname(target)))
+  await nav('vault')
+  await sel('.vault-row').waitFor()
+  assert.equal(await page.locator('.vault-row').count(), 5)
+  await shot('vault')
+  await click('[data-reason=backup] ' + action('restore'))
+  await finish(false)
+  assert.equal(readFileSync(target, 'utf8'), sample + 'First')
+  assert.equal(readFileSync(ref, 'utf8'), 'example')
+  // A valid full backup works even if the optional source receipt is malformed.
+  const originDir = join(root, 'origins')
+  const receipt = join(
+    originDir,
+    readdirSync(originDir).find((p) => p.endsWith('.json')),
+  )
+  writeFileSync(receipt, '{')
+  writeFileSync(ref, 'rescue')
+  await nav('vault')
+  await click('[data-reason=backup] ' + action('restore'))
+  await review()
+  await sel(id('origin-invalid')).waitFor()
+  await finish()
+  assert.equal(readFileSync(ref, 'utf8'), 'example')
+  assert.equal(JSON.parse(readFileSync(receipt, 'utf8')).source, source)
+  const gitFolder = join(home, 'skills', 'lh-git')
+  const gitFile = join(gitFolder, 'SKILL.md')
+  const gitHead = join(gitFolder, '.git', 'HEAD')
+  const gitBody = sample.replace('lh-local', 'lh-git') + 'Git skill'
+  mkdirSync(dirname(gitHead), { recursive: true })
+  writeFileSync(gitHead, 'ref: refs/heads/main\n')
+  writeFileSync(gitFile, gitBody)
+  await nav('skills')
+  await click(id('refresh'))
+  await sel('.loading').waitFor({ state: 'hidden' })
+  await sel(id('search')).fill('lh-git')
+  assert.equal(await sel('.row .scope-limit').innerText(), '仅可启停')
+  await click('.row')
+  assert.match(await sel(id('restriction')).innerText(), /Git/)
+  for (const op of ['uninstall', 'update', 'backup'])
+    assert.equal(await page.locator('.drawer ' + action(op)).count(), 0)
+  await click(action('disable'))
+  await review(gitFile)
+  assert.match(await sel('.state-note').innerText(), /只记录/)
+  await finish(false, gitFile)
+  assert.equal(await sel('.row .badge').textContent(), '已禁用')
+  await nav('vault')
+  const savedSwitch = page.locator('.vault-row').filter({ hasText: 'lh-git' }).first()
+  assert.match(await savedSwitch.innerText(), /仅启停/)
+  await savedSwitch.locator(action('restore')).click()
+  await finish(false, gitFile)
+  assert.equal(readFileSync(gitFile, 'utf8'), gitBody)
+  assert.equal(readFileSync(gitHead, 'utf8'), 'ref: refs/heads/main\n')
+  await nav('skills')
+  await sel(id('search')).fill('lh-git')
+  assert.equal(await sel('.row .badge').textContent(), '已启用')
+  await click(id('batch'))
+  await click('.row')
+  assert(await sel('.batch ' + action('uninstall')).isDisabled())
+  assert(await sel('.batch ' + action('backup')).isDisabled())
+  assert(await sel('.batch ' + action('disable')).isEnabled())
+  await nav('skills')
+  console.log(
+    'PASS 0.2.1 desktop regressions: identity, companions, source recovery, Git switch protection',
+  )
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Emulation.setDeviceMetricsOverride', {
+    width: 800,
+    height: 580,
+    deviceScaleFactor: 1,
+    mobile: false,
+  })
+  await click(id('lang'))
+  await click(action('install'))
+  assert.equal(await page.locator('.toast').count(), 0, 'a scan notice must not cover dialog buttons')
+  await shot('compact-import')
+  assert(
+    await page.evaluate(() =>
+      [...document.querySelectorAll('.scroll,.dialogbody,.library')].every(
+        (e) => e.scrollWidth <= e.clientWidth,
+      ),
+    ),
+  )
+  await click(id('cancel'))
+  await click(id('batch'))
+  await shot('compact-batch')
+  assert(
+    await page.evaluate(() =>
+      [...document.querySelectorAll('.scroll,.batchbar,.library')].every(
+        (e) => e.scrollWidth <= e.clientWidth,
+      ),
+    ),
+  )
+  await cdp.send('Emulation.clearDeviceMetricsOverride')
+  console.log('PASS isolated management workflow')
+
+  // Exercise the same two files as the quickstart, scoped to a throwaway project.
+  const name = 'release-digest'
+  const demo = join(root, 'sample source', name)
+  const installed = join(workspace, '.agents', 'skills', name, 'SKILL.md')
+  const original = readFileSync(join(example, 'SKILL.md'), 'utf8')
+  const outline = readFileSync(join(example, 'references', 'outline.md'), 'utf8')
+  mkdirSync(join(demo, 'references'), { recursive: true })
+  writeFileSync(join(demo, 'SKILL.md'), original)
+  writeFileSync(join(demo, 'references', 'outline.md'), outline)
+  await nav('skills')
+  await click(action('install'))
+  await sel(id('source')).fill(demo)
+  await click('.destinations label:last-child')
+  await click(id('read'))
+  await finish(true, installed)
+  assert.equal(readFileSync(installed, 'utf8'), original)
+  assert.equal(readFileSync(join(dirname(installed), 'references', 'outline.md'), 'utf8'), outline)
+  await openEntry(name)
+  await click(action('backup'))
+  await finish(false, installed)
+  const updated = original + '\nOne extra line for the walkthrough.\n'
+  writeFileSync(join(demo, 'SKILL.md'), updated)
+  await openEntry(name)
+  await click(action('update'))
+  await sel(id('source')).waitFor()
+  assert.equal(await sel(id('source')).inputValue(), demo)
+  await click(id('read'))
+  await review(installed)
+  assert.equal(await sel('.count-modify').innerText(), '~1')
+  assert.equal(await page.locator(id('local-edits')).count(), 0)
+  await finish(true, installed)
+  assert.equal(readFileSync(installed, 'utf8'), updated)
+  await nav('vault')
+  const manual = page.locator('.vault-row[data-reason=backup]').filter({ hasText: name })
+  await manual.locator(action('restore')).click()
+  await finish(true, installed)
+  assert.equal(readFileSync(installed, 'utf8'), original)
+  await openEntry(name)
+  await click(action('uninstall'))
+  await finish(true, installed)
+  assert(!existsSync(dirname(installed)))
+  assert(!existsSync(join(home, 'skills', name)))
+  assert.equal(readFileSync(join(example, 'SKILL.md'), 'utf8'), original)
+  console.log('PASS quickstart example in project scope')
+}

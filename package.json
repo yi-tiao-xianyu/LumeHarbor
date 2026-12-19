@@ -1,0 +1,28 @@
+{
+  "name": "lumeharbor",
+  "version": "0.2.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit && node build.mjs",
+    "test": "dotnet run --project tests/Checks.csproj -c Release",
+    "test:manage": "dotnet run --project tests/Checks.csproj -c Release -- --manage",
+    "test:preview": "node scripts/preview.mjs --check",
+    "screenshots": "node scripts/preview.mjs --write",
+    "test:skills": "node tests/desktop.mjs artifacts/win-x64/LumeHarbor.exe --manage",
+    "test:ui": "node tests/desktop.mjs"
+  },
+  "dependencies": {
+    "lucide-react": "0.562.0",
+    "react": "19.2.4",
+    "react-dom": "19.2.4"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.7",
+    "@types/react-dom": "19.2.3",
+    "esbuild": "0.27.2",
+    "playwright-core": "1.58.2",
+    "prettier": "3.8.1",
+    "typescript": "5.9.3"
+  }
+}

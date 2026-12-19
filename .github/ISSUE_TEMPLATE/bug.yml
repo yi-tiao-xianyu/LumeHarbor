@@ -1,0 +1,44 @@
+name: Bug report / 问题反馈
+description: Report a reproducible problem / 报告能复现的问题
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Keep personal data private.** Reproduce with a test folder if possible. Never attach skills, backups, config files, absolute paths, or unredacted screenshots.
+        请尽量使用临时技能复现。不要上传真实技能、备份、配置、完整路径或未经脱敏的截图。安全问题请先阅读 SECURITY.md。
+  - type: input
+    id: versions
+    attributes:
+      label: Versions / 版本
+      description: LumeHarbor, Windows and Codex. Include CLI or Desktop. / 请注明命令行版或桌面版。
+      placeholder: LumeHarbor 0.2.1, Windows 11 x64, Codex CLI
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area / 功能
+      options:
+        - Scan or compare / 扫描与对比
+        - Install or update / 安装与更新
+        - Enable or disable / 启用与禁用
+        - Backup or restore / 备份与恢复
+        - Uninstall / 卸载
+        - Other / 其他
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps / 复现步骤
+      description: Include user or project scope and source type. / 写明个人或项目范围、文件夹或 ZIP 等来源。
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and actual result / 预期和实际结果
+      description: Mention whether the files or switch state changed. / 请说明文件或启停状态有没有变化。
+    validations:
+      required: true
