@@ -27,8 +27,12 @@ docs/RELEASING.md
 docs/THIRD-PARTY-NOTICES.txt
 docs/blueprint.md
 docs/design.md
+docs/guide-en.md
+docs/guide-zh.md
 docs/images/backups-en.png
 docs/images/backups-zh.png
+docs/images/demo-en.gif
+docs/images/demo-zh.gif
 docs/images/library-en.png
 docs/images/library-zh.png
 docs/images/overview-en.png
@@ -42,6 +46,7 @@ package-lock.json
 package.json
 publish.ps1
 scripts/check-source.mjs
+scripts/demo.mjs
 scripts/package.ps1
 scripts/preview.mjs
 scripts/source-files.txt

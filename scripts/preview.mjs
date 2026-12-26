@@ -8,8 +8,9 @@ import { resolve, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 const write = process.argv.includes('--write')
+const demo = process.argv.includes('--demo')
 const out = resolve('docs/images')
-if (write) await mkdir(out, { recursive: true })
+if (write || demo) await mkdir(out, { recursive: true })
 const executablePath = [
   process.env.CHROME_PATH,
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
@@ -161,6 +162,13 @@ try {
     await page.locator('.loading').waitFor({ state: 'hidden' })
     await page.evaluate(() => document.fonts.ready)
     assert.equal(await loc('.about small').textContent(), 'v' + mark)
+    if (demo) {
+      const { recordDemo } = await import('./demo.mjs')
+      await recordDemo(page, lang, join(out, 'demo-' + lang + '.gif'))
+      assert.deepEqual(errors, [])
+      await page.close()
+      continue
+    }
     const snap = async (name) => {
       await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
       const text = await page.locator('body').innerText()

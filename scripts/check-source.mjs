@@ -29,6 +29,13 @@ for (const name of files) {
     lstatSync(name).isFile() && !/\.(?:exe|zip|pfx|pem|key|log)$/i.test(name),
     'Invalid source entry',
   )
+  if (name.endsWith('.gif')) {
+    const gif = readFileSync(name)
+    assert.equal(gif.subarray(0, 6).toString(), 'GIF89a')
+    assert(gif.includes('NETSCAPE2.0') && gif.at(-1) === 0x3b, 'Expected a complete looping GIF')
+    assert(gif.length < 4 * 1024 * 1024, 'Oversized README demo')
+    continue
+  }
   if (/\.(?:png|ico)$/.test(name)) continue
   const body = text(name)
   assert(!/[a-z]:[\\/]+Users[\\/]+[^\\/\s]+[\\/]/i.test(body), 'Review personal path in ' + name)

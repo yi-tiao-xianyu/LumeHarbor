@@ -26,6 +26,7 @@ npm run test:preview
 | `npm test` | 诊断、对比所需的快照与汇总报告 / Diagnostics, snapshot storage and report privacy |
 | `npm run test:manage` | 隔离的导入、过期清单、损坏来源、备份兼容与恢复 / Isolated imports, stale targets, damaged receipts and recovery |
 | `npm run test:preview` | 虚构数据、中英文、窄窗口、受保护目录 / Synthetic catalog, both languages, compact layouts and protected folders |
+| `npm run demo` | 构建界面后，录制两种语言的首页动图 / Record both README demos from the built UI |
 | `npm run screenshots` | 用当前嵌入页面生成八张示例图 / Regenerate eight public screenshots after building the UI |
 | `.\scripts\package.ps1` | 校验清单、版本、包内文件及校验值 / Check the source allowlist, versions, ZIP contents and hashes |
 

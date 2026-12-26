@@ -19,7 +19,7 @@ function New-CheckedArchive {
                     throw "Regular file expected for $key"
                 }
                 $level = [IO.Compression.CompressionLevel]::Optimal
-                if ($key -match '\.(exe|png|ico)$') { $level = [IO.Compression.CompressionLevel]::NoCompression }
+                if ($key -match '\.(exe|png|gif|ico)$') { $level = [IO.Compression.CompressionLevel]::NoCompression }
                 $entry = $zip.CreateEntry($key, $level)
                 $entry.LastWriteTime = [DateTimeOffset]::new(2000,1,1,0,0,0,[TimeSpan]::Zero)
                 $output = $entry.Open()

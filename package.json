@@ -9,6 +9,7 @@
     "test:manage": "dotnet run --project tests/Checks.csproj -c Release -- --manage",
     "test:preview": "node scripts/preview.mjs --check",
     "screenshots": "node scripts/preview.mjs --write",
+    "demo": "node scripts/preview.mjs --demo",
     "test:skills": "node tests/desktop.mjs artifacts/win-x64/LumeHarbor.exe --manage",
     "test:ui": "node tests/desktop.mjs"
   },
@@ -21,7 +22,9 @@
     "@types/react": "19.2.7",
     "@types/react-dom": "19.2.3",
     "esbuild": "0.27.2",
+    "gifenc": "1.0.3",
     "playwright-core": "1.58.2",
+    "pngjs": "7.0.0",
     "prettier": "3.8.1",
     "typescript": "5.9.3"
   }
